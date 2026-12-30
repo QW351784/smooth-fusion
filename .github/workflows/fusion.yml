@@ -1,0 +1,87 @@
+name: fusion
+
+on:
+  push:
+    branches: [main]
+    tags: ["fusion-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fusion-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout WinRust sources (pinned release)
+        uses: actions/checkout@v4
+        with:
+          repository: HuhDept/WinRust
+          ref: v0.9.1
+          path: winrust
+          persist-credentials: false
+      - name: Toolchain
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+            winrust/target
+            winrust/plugins/rust-search/target
+          key: fusion-1-${{ hashFiles('Cargo.lock', 'winrust/Cargo.lock', 'winrust/plugins/rust-search/Cargo.lock') }}
+      - name: Build WinRust tools
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Push-Location winrust
+          cargo build --release --locked -p rust-explorer -p rtaskmgr-win32 -p wiztree -p photoview -p rust-settings
+          if ($LASTEXITCODE) { throw 'WinRust tools build failed' }
+          Pop-Location
+      - name: Stage tools into Smooth
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dst = 'crates/shell/assets/tools'
+          New-Item -ItemType Directory -Force $dst | Out-Null
+          Copy-Item 'winrust/target/release/rust-explorer.exe'   "$dst/rust-explorer.exe"   -Force
+          Copy-Item 'winrust/target/release/rtaskmgr-win32.exe'  "$dst/rtaskmgr-win32.exe"  -Force
+          Copy-Item 'winrust/target/release/wiztree.exe'         "$dst/wiztree.exe"         -Force
+          Copy-Item 'winrust/target/release/photoview.exe'       "$dst/photoview.exe"       -Force
+          Copy-Item 'winrust/target/release/rust-settings.exe'   "$dst/rust-settings.exe"   -Force
+          Get-ChildItem $dst | Format-Table Name, Length
+      - name: Build Smooth Fusion
+        env:
+          RUSTFLAGS: -Dwarnings -Ctarget-feature=+crt-static
+        run: cargo build --release --locked -p smooth-shell
+      - name: Check version
+        shell: bash
+        run: |
+          target/release/smooth.exe --version
+          ls -la target/release/smooth.exe
+      - name: Package
+        shell: bash
+        run: |
+          mkdir -p out
+          cp target/release/smooth.exe out/smooth-fusion.exe
+          cd out && sha256sum -t smooth-fusion.exe > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smooth-fusion-x64
+          path: out/*
+          if-no-files-found: error
+      - name: Release on tag
+        if: startsWith(github.ref, 'refs/tags/fusion-v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" out/smooth-fusion.exe out/SHA256SUMS.txt --title "Smooth Fusion ${GITHUB_REF_NAME#fusion-v}" --notes-file docs/FUSION.md

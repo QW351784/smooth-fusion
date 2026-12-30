@@ -99,6 +99,7 @@ pub fn install() -> Done {
     }
     let path = to.to_string_lossy();
     apps::write_link(&shortcut(), &path, "", tr("A shell for Windows 11"))?;
+    crate::tools::install()?;
     let size = to.metadata().map(|m| m.len() / 1024).unwrap_or(0) as u32;
     for (k, v) in [
         ("DisplayName", APP),
@@ -154,6 +155,7 @@ pub fn uninstall() -> Done {
     }
     set_autostart(false)?;
     let _ = std::fs::remove_file(shortcut());
+    crate::tools::uninstall();
     crate::update::clean_beside(&to);
     util::reg_delete_tree(HKEY_CURRENT_USER, REMOVE);
     // A folder chosen by a variable may hold more than our files.
