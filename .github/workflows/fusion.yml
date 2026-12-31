@@ -74,6 +74,21 @@ jobs:
           mkdir -p out
           cp target/release/smooth.exe out/smooth-fusion.exe
           cd out && sha256sum -t smooth-fusion.exe > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Install smoke test (real Windows runner)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          .\out\smooth-fusion.exe --install
+          Start-Sleep -Seconds 4
+          $tools = Join-Path $env:LOCALAPPDATA 'Programs\Smooth\tools'
+          $links = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Smooth 工具'
+          Get-ChildItem $tools | Format-Table Name, Length
+          Get-ChildItem $links | Format-Table Name
+          foreach ($f in 'rust-explorer.exe','rtaskmgr-win32.exe','wiztree.exe','photoview.exe','rust-settings.exe') {
+            if (-not (Test-Path (Join-Path $tools $f))) { throw "missing $f" }
+          }
+          if ((Get-ChildItem $links -Filter *.lnk).Count -ne 5) { throw 'expected 5 shortcuts' }
+          Get-Process smooth -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
       - uses: actions/upload-artifact@v4
         with:
           name: smooth-fusion-x64
