@@ -32,6 +32,7 @@
 `.github/workflows/fusion.yml`：windows-latest 上先检出 `HuhDept/WinRust@v0.9.1` 编译 5 个工具，
 填进 `crates/shell/assets/tools/`，再编译 `smooth-shell`（release + fat LTO），
 产物即 `smooth-fusion.exe`（工具已内嵌，安装时释放）。
+工作流还会在真实的 windows-latest 上跑一遍 `--install` 冒烟测试：确认 5 个工具 exe 被释放到 `%LOCALAPPDATA%\Programs\Smooth\tools\`、开始菜单 `Smooth 工具` 里生成 5 个 `.lnk`。
 
 ## 许可证
 
