@@ -4,7 +4,7 @@
 
 ## 包含什么
 
-- **Smooth 0.7.1**（GPL-3.0，上游 https://github.com/fursonek/smooth ）：玻璃岛悬浮栏、开始菜单、Alt+Tab、快速设置。
+- **Smooth 0.7.2**（GPL-3.0，上游 https://github.com/fursonek/smooth ）：玻璃岛悬浮栏、开始菜单、Alt+Tab、快速设置；已并入上游 0.7.2 的 160+ 项修复。
 - **WinRust 0.9.1 工具**（MIT OR Apache-2.0，上游 https://github.com/HuhDept/WinRust ，构建时固定在该 tag）：
   - `rust-explorer` — 文件管理器（独立窗口）
   - `rtaskmgr-win32` — 任务管理器
